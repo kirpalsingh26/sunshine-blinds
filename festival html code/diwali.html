@@ -1,0 +1,153 @@
+    <script>
+        var bits = 200;
+        var speed = 13; // faster animation
+        var bangs = 10;
+        var colours = ["#03f", "#f03", "#0e0", "#93f", "#0cf", "#f93", "#f0c"];
+
+        var bangheight = [];
+        var intensity = [];
+        var colour = [];
+        var Xpos = [];
+        var Ypos = [];
+        var dX = [];
+        var dY = [];
+        var stars = [];
+        var decay = [];
+        var swide = window.innerWidth;
+        var shigh = window.innerHeight;
+        var boddie;
+
+        var fireworkActive = true;
+        var intervalIDs = [];
+
+        function addRVLoadEvent(funky) {
+            var oldonload = window.onload;
+            if (typeof oldonload != "function") window.onload = funky;
+            else window.onload = function () { if (oldonload) oldonload(); funky(); };
+        }
+
+        addRVLoadEvent(light_blue_touchpaper);
+
+        function light_blue_touchpaper() {
+            if (document.getElementById) {
+                boddie = document.createElement("div");
+                boddie.style.position = "fixed";
+                boddie.style.top = "0px";
+                boddie.style.left = "0px";
+                boddie.style.overflow = "visible";
+                boddie.style.width = "1px";
+                boddie.style.height = "1px";
+                boddie.style.backgroundColor = "transparent";
+                document.body.appendChild(boddie);
+                set_width();
+                for (var i = 0; i < bangs; i++) {
+                    write_fire(i);
+                    launch(i);
+                    (function (idx) {
+                        var id = setInterval(function () { stepthrough(idx); }, speed);
+                        intervalIDs.push(id);
+                    })(i);
+                }
+                setTimeout(stopFireworks, 5000); // stop after 8s
+            }
+        }
+
+        function write_fire(N) {
+            stars[N + "r"] = createDiv("|", 12);
+            boddie.appendChild(stars[N + "r"]);
+            for (var i = bits * N; i < bits + bits * N; i++) {
+                stars[i] = createDiv("*", 13);
+                boddie.appendChild(stars[i]);
+            }
+        }
+
+        function createDiv(char, size) {
+            var div = document.createElement("div");
+            div.style.font = size + "px monospace";
+            div.style.position = "absolute";
+            div.style.backgroundColor = "transparent";
+            div.appendChild(document.createTextNode(char));
+            return div;
+        }
+
+        function launch(N) {
+            colour[N] = Math.floor(Math.random() * colours.length);
+            Xpos[N + "r"] = swide * 0.5 + (Math.random() - 0.5) * 200;
+            Ypos[N + "r"] = shigh - 5;
+            bangheight[N] = Math.round((0.3 + Math.random() * 0.4) * shigh);
+            dX[N + "r"] = (Math.random() - 0.5) * swide / bangheight[N];
+            if (dX[N + "r"] > 1.25) stars[N + "r"].firstChild.nodeValue = "/";
+            else if (dX[N + "r"] < -1.25) stars[N + "r"].firstChild.nodeValue = "\\";
+            else stars[N + "r"].firstChild.nodeValue = "|";
+            stars[N + "r"].style.color = colours[colour[N]];
+        }
+
+        function bang(N) {
+            if (!fireworkActive) return;
+            var A = 0;
+            for (var i = bits * N; i < bits + bits * N; i++) {
+                var Z = stars[i].style;
+                Z.left = Xpos[i] + "px";
+                Z.top = Ypos[i] + "px";
+                if (decay[i]) decay[i]--;
+                else A++;
+                if (decay[i] > 0) Z.opacity = decay[i] / 32; // fading effect
+                if (decay[i] == 15) Z.fontSize = "7px";
+                else if (decay[i] == 7) Z.fontSize = "3px";
+                else if (decay[i] == 1) Z.visibility = "hidden";
+
+                Xpos[i] += dX[i];
+                Ypos[i] += dY[i] += 0.8 / intensity[N]; // gravity effect
+            }
+            if (A != bits && fireworkActive) setTimeout(function () { bang(N); }, speed);
+        }
+
+        function stepthrough(N) {
+            if (!fireworkActive) return;
+            var oldx = Xpos[N + "r"];
+            var oldy = Ypos[N + "r"];
+            Xpos[N + "r"] += dX[N + "r"];
+            Ypos[N + "r"] -= 6; // faster ascent
+
+            if (Ypos[N + "r"] < bangheight[N]) {
+                intensity[N] = 5 + Math.random() * 4;
+                for (var i = bits * N; i < bits + bits * N; i++) {
+                    Xpos[i] = Xpos[N + "r"];
+                    Ypos[i] = Ypos[N + "r"];
+                    // Improved spread: random circular directions
+                    var angle = Math.random() * 2 * Math.PI;
+                    var speedSpread = Math.random() * intensity[N];
+                    dX[i] = Math.cos(angle) * speedSpread;
+                    dY[i] = Math.sin(angle) * speedSpread - intensity[N] / 2; // upward boost
+                    decay[i] = 16 + Math.floor(Math.random() * 16);
+                    var Z = stars[i];
+                    Z.style.fontSize = 13 + Math.floor(Math.random() * 5) + "px"; // varied size
+                    Z.style.visibility = "visible";
+                    Z.style.color = colours[Math.floor(Math.random() * colours.length)];
+                }
+                bang(N);
+                launch(N);
+            }
+            stars[N + "r"].style.left = oldx + "px";
+            stars[N + "r"].style.top = oldy + "px";
+        }
+
+        window.onresize = set_width;
+        function set_width() {
+            swide = window.innerWidth;
+            shigh = window.innerHeight;
+        }
+
+        function stopFireworks() {
+            fireworkActive = false;
+            for (var i = 0; i < intervalIDs.length; i++) clearInterval(intervalIDs[i]);
+            intervalIDs = [];
+            try { if (boddie && boddie.parentNode) boddie.parentNode.removeChild(boddie); } catch (e) { }
+        }
+    </script>
+
+    <!-- Begin magic cursor -->
+    <div id="magic-cursor" class="cursor-white-bg">
+        <div id="ball"></div>
+    </div>
+    <!-- End magic cursor -->
